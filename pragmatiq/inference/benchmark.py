@@ -115,5 +115,5 @@ def write_results(stats: dict[str, Any], out_path: str | Path = "benchmark_resul
         "```", perf_analyzer_command(), "```", "",
         "perf_analyzer reports p50/p95/p99 latency and throughput per concurrency level.",
     ]
-    out.write_text("\n".join(lines))
+    out.write_text("\n".join(lines), encoding="utf-8")
     return out

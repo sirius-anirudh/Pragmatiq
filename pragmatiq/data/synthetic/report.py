@@ -184,5 +184,6 @@ table{{border-collapse:collapse}}td,th{{border:1px solid #bbb;padding:4px 10px}}
 {sections}
 </body></html>"""
     path = Path(path)
-    path.write_text(html)
-    path.with_suffix(".json").write_text(json.dumps(realism_metrics(agg, manifest), indent=2, sort_keys=True))
+    path.write_text(html, encoding="utf-8")
+    path.with_suffix(".json").write_text(
+        json.dumps(realism_metrics(agg, manifest), indent=2, sort_keys=True), encoding="utf-8")

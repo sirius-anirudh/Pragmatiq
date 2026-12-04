@@ -397,7 +397,7 @@ def write_aml_report(
     md = aml_results_markdown(res)
     if readme_path and Path(readme_path).exists():
         marker = "<!-- AML_ABLATION_RESULTS -->"
-        text = Path(readme_path).read_text()
+        text = Path(readme_path).read_text(encoding="utf-8")
         # keep a larger-scale result in place rather than overwriting it with a
         # smaller-scale one
         m = re.search(r"provenance: n_nodes=(\d+)", text)
@@ -414,14 +414,14 @@ def write_aml_report(
                 marker + "\n\n" + md + "\n",
                 text, count=1, flags=re.S,
             )
-            Path(readme_path).write_text(text)
+            Path(readme_path).write_text(text, encoding="utf-8")
     if notebook_path and Path(notebook_path).exists():
-        nb = json.loads(Path(notebook_path).read_text())
+        nb = json.loads(Path(notebook_path).read_text(encoding="utf-8"))
         cell = {"cell_type": "markdown", "metadata": {"tags": ["aml-results"]},
                 "source": [f"## Latest ablation result\n\n{md}\n"]}
         nb["cells"] = [c for c in nb["cells"] if "aml-results" not in c.get("metadata", {}).get("tags", [])]
         nb["cells"].append(cell)
-        Path(notebook_path).write_text(json.dumps(nb, indent=1))
+        Path(notebook_path).write_text(json.dumps(nb, indent=1), encoding="utf-8")
 
 
 def run_aml_ablation(

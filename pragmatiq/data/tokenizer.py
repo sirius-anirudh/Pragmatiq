@@ -771,18 +771,22 @@ class PragmaTokenizer:
         """Write tokenizer.json (+ bpe.json) + hash; returns the directory."""
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
-        with open(out / "tokenizer.json", "w") as f:
+        # Always UTF-8, never the platform default: byte-level BPE maps raw bytes
+        # onto characters from U+0100 up, which Windows' cp1252 default cannot
+        # encode (UnicodeEncodeError on save, mojibake on load). load() reads with
+        # the same explicit encoding, so a tokenizer round-trips on any platform.
+        with open(out / "tokenizer.json", "w", encoding="utf-8") as f:
             json.dump(self._state(), f, sort_keys=True)
         if self.bpe is not None:
-            (out / "bpe.json").write_text(self.bpe.to_str())
-        (out / "tokenizer.hash").write_text(self.content_hash)
+            (out / "bpe.json").write_text(self.bpe.to_str(), encoding="utf-8")
+        (out / "tokenizer.hash").write_text(self.content_hash, encoding="utf-8")
         return out
 
     @classmethod
     def load(cls, in_dir: str | Path) -> PragmaTokenizer:
         """Load a saved tokenizer; verifies the stored content hash."""
         in_dir = Path(in_dir)
-        state = json.loads((in_dir / "tokenizer.json").read_text())
+        state = json.loads((in_dir / "tokenizer.json").read_text(encoding="utf-8"))
         if state.get("format_version") != cls.FORMAT_VERSION:
             raise ValueError(f"tokenizer format {state.get('format_version')} != {cls.FORMAT_VERSION}")
         tok = cls(TokenizerConfig.from_dict(state["config"]))
@@ -797,9 +801,10 @@ class PragmaTokenizer:
         if bpe_path.exists():
             from tokenizers import Tokenizer
 
-            tok.bpe = Tokenizer.from_str(bpe_path.read_text())
+            tok.bpe = Tokenizer.from_str(bpe_path.read_text(encoding="utf-8"))
         tok._fitted = True
-        stored = (in_dir / "tokenizer.hash").read_text().strip() if (in_dir / "tokenizer.hash").exists() else None
+        stored = ((in_dir / "tokenizer.hash").read_text(encoding="utf-8").strip()
+                  if (in_dir / "tokenizer.hash").exists() else None)
         if stored and stored != tok.content_hash:
             raise ValueError("tokenizer content hash mismatch: files were modified")
         return tok
